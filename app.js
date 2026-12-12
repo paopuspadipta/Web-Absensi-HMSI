@@ -152,14 +152,7 @@ function perfDraw() {
     avg = perfAvg(),
     last = perf.res[perf.res.length - 1],
     row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`,
-    nilai =
-      ms == null
-        ? ""
-        : ms < 150
-          ? " · Bagus"
-          : ms < 400
-            ? " · Sedang"
-            : " · Lambat",
+    nilai = ms == null ? "" : ms < 150 ? " · Bagus" : ms < 400 ? " · Sedang" : " · Lambat",
     net = off
       ? "Terputus"
       : ((cn.effectiveType || "").toUpperCase() || "Online") +
@@ -168,11 +161,7 @@ function perfDraw() {
     row("Ping", ms == null ? "-" : ms + " ms" + nilai) +
     row(
       "Respons server",
-      avg == null
-        ? "-"
-        : avg +
-            " ms rata-rata" +
-            (last != null ? " · " + last + " ms terakhir" : ""),
+      avg == null ? "-" : avg + " ms rata-rata" + (last != null ? " · " + last + " ms terakhir" : ""),
     ) +
     row("Jaringan", net) +
     row("Frame rate", perf.fps ? perf.fps + " FPS" : "-") +
@@ -230,6 +219,7 @@ const ping = async () => {
 addEventListener("offline", () => setDb(false, "offline"));
 addEventListener("online", ping);
 addEventListener("error", (e) =>
+  /WebViewJavascriptBridge/.test(e.message || "") ||
   logEv("error", "sistem", e.message || "Error", {
     file: (e.filename || "").split("/").pop(),
     baris: e.lineno,
@@ -296,7 +286,22 @@ async function logout() {
   stopScan();
   clearInterval(poll);
   clearInterval(healthT);
-  await sb.auth.signOut();
+  // 1) coba cabut sesi di server (maks 4 detik), 2) apapun hasilnya pastikan sesi di perangkat hilang
+  try {
+    await Promise.race([
+      sb.auth.signOut(),
+      new Promise((_, no) => setTimeout(no, 4000)),
+    ]);
+  } catch {}
+  try {
+    await sb.auth.signOut({ scope: "local" });
+  } catch {}
+  try {
+    Object.keys(localStorage)
+      .filter((k) => /^sb-.*-auth-token/.test(k))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {}
+  me = null;
   boot();
 }
 
@@ -458,7 +463,18 @@ function shell() {
     .forEach((b) => (b.onclick = () => go(b.dataset.t)));
   $("#lo").onclick = logout;
   $("#lom").onclick = () => {
-    if (confirm("Keluar dari akun?")) logout();
+    const b = $("#lom"),
+      t = b.querySelector("span");
+    if (b.dataset.ask) return logout();
+    b.dataset.ask = "1";
+    b.classList.add("ask");
+    t.textContent = "Yakin keluar?";
+    setTimeout(() => {
+      if (!b.isConnected) return;
+      delete b.dataset.ask;
+      b.classList.remove("ask");
+      t.textContent = "Keluar";
+    }, 3000);
   };
   netBanner();
   $("#pf").onclick = (e) => {
@@ -737,8 +753,7 @@ const bindRekapTabs = () => {
   };
 };
 const rekapPiket = () => {
-  $("#view").innerHTML =
-    `<h1>Rekap absensi</h1>${rekapTabs("piket")}<div class="card cs"><div class="ico">${IC.piket}</div><span class="soon" style="margin:0">Segera hadir</span><h2>Rekap absensi piket</h2><p class="mut">Hasil absensi piket anggota akan masuk ke sini otomatis setelah fitur piket untuk anggota aktif.</p></div>`;
+  $("#view").innerHTML = `<h1>Rekap absensi</h1>${rekapTabs("piket")}<div class="card cs"><div class="ico">${IC.piket}</div><span class="soon" style="margin:0">Segera hadir</span><h2>Rekap absensi piket</h2><p class="mut">Hasil absensi piket anggota akan masuk ke sini otomatis setelah fitur piket untuk anggota aktif.</p></div>`;
   bindRekapTabs();
 };
 V.rekap = async () => {
@@ -769,6 +784,7 @@ V.rekap = async () => {
         .eq("event_id", evId)
         .eq("status", "approved"),
     ]);
+    if (!$("#ch")) return;
     const zid = new Set((zi || []).map((z) => z.user_id)),
       zk = new Set(
         (zi || []).map((z) => z.profiles?.nama + "|" + z.profiles?.divisi),
@@ -915,10 +931,7 @@ V.dashboard = async () => {
   const openDv = new Set();
   let memList = [];
   const renderDv = () => {
-    const cnt = DIV.map((d) => [
-        d,
-        memList.filter((x) => x.divisi === d).length,
-      ]),
+    const cnt = DIV.map((d) => [d, memList.filter((x) => x.divisi === d).length]),
       mx = Math.max(1, ...cnt.map((c) => c[1]));
     $("#dv").innerHTML = cnt
       .map(([d, n], i) => {
@@ -1257,9 +1270,7 @@ const MAXF = 5 * 1024 * 1024,
   BUCKET = "bukti-izin",
   IZ = { pending: "Menunggu", approved: "Disetujui", rejected: "Ditolak" };
 const kb = (n) =>
-  n >= 1048576
-    ? (n / 1048576).toFixed(1) + " MB"
-    : Math.round(n / 1024) + " KB";
+  n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB";
 const izinSet = async () => {
   if (!me || me.role === "admin") return new Set();
   const { data } = await sb
@@ -1445,11 +1456,11 @@ async function izinAdmin() {
     fe = "all",
     all = [],
     urls = {};
-  $("#view").innerHTML =
-    `<div class="top"><h1>Izin</h1><button class="btn ghost sm" id="rf">Segarkan</button></div>
+  $("#view").innerHTML = `<div class="top"><h1>Izin</h1><button class="btn ghost sm" id="rf">Segarkan</button></div>
  <div class="seg" id="sg"></div>
  <div class="card"><label for="fe" style="margin-top:0">Event</label><select id="fe"></select></div><div id="il"></div>`;
   const draw = () => {
+    if (!$("#sg")) return;
     const cnt = (s) => all.filter((x) => x.status === s).length;
     $("#sg").innerHTML = [
       ["pending", "Menunggu"],
@@ -1512,9 +1523,7 @@ async function izinAdmin() {
     document
       .querySelectorAll("[data-ok]")
       .forEach(
-        (b) =>
-          (b.onclick = () =>
-            decide(b.dataset.ok, "approved", note(b.dataset.ok))),
+        (b) => (b.onclick = () => decide(b.dataset.ok, "approved", note(b.dataset.ok))),
       );
     document.querySelectorAll("[data-no]").forEach(
       (b) =>
@@ -1541,6 +1550,7 @@ async function izinAdmin() {
       .select("*,profiles(nama,divisi,email),events(nama,mulai,tipe)")
       .order("created_at", { ascending: false })
       .limit(300);
+    if (!$("#il")) return;
     if (error)
       return ($("#il").innerHTML =
         `<div class="card">${empty("Fitur izin belum aktif", "Jalankan file izin.sql di Supabase (SQL Editor), lalu buka halaman ini lagi.")}</div>`);
@@ -1573,16 +1583,11 @@ V.tim = async () => {
     rows = [],
     tim = [];
   const openD = new Set(),
-    L = {
-      hadir: "Hadir",
-      terlambat: "Terlambat",
-      izin: "Izin",
-      belum: "Belum",
-    },
+    L = { hadir: "Hadir", terlambat: "Terlambat", izin: "Izin", belum: "Belum" },
     aku = (x) => x.nama === me.nama && x.divisi === me.divisi,
-    belum = (t, d) => `<div class="card">${empty(t, d)}</div>`;
-  $("#view").innerHTML =
-    `<h1>Transparansi</h1><div class="seg" id="sg"><button data-v="absen" class="on">Absensi</button><button data-v="tim">Anggota divisi</button></div><div id="tp"></div>`;
+    belum = (t, d) =>
+      `<div class="card">${empty(t, d)}</div>`;
+  $("#view").innerHTML = `<h1>Transparansi</h1><div class="seg" id="sg"><button data-v="absen" class="on">Absensi</button><button data-v="tim">Anggota divisi</button></div><div id="tp"></div>`;
 
   const drawAbsen = () => {
     const f = $("#fd")?.value || "",
@@ -1616,8 +1621,7 @@ V.tim = async () => {
         "Belum ada event",
         "Transparansi absensi muncul setelah ada event.",
       ));
-    $("#tp").innerHTML =
-      `<div class="card"><label for="ev" style="margin-top:0">Event</label><select id="ev">${eo}</select><label for="fd">Divisi</label><select id="fd"><option value="">Semua divisi</option>${DIV.map((d) => `<option>${E(d)}</option>`).join("")}</select><div class="chips" id="ch"></div></div><div class="card tw" id="tb"></div>`;
+    $("#tp").innerHTML = `<div class="card"><label for="ev" style="margin-top:0">Event</label><select id="ev">${eo}</select><label for="fd">Divisi</label><select id="fd"><option value="">Semua divisi</option>${DIV.map((d) => `<option>${E(d)}</option>`).join("")}</select><div class="chips" id="ch"></div></div><div class="card tw" id="tb"></div>`;
     $("#ev").onchange = loadAbsen;
     $("#fd").onchange = drawAbsen;
     loadAbsen();
@@ -1636,18 +1640,16 @@ V.tim = async () => {
         if (q && !nm.length) return "";
         const open = q || openD.has(d);
         return `<div class="dv${open ? " open" : ""}"><button type="button" class="dvb" data-d="${E(d)}" aria-expanded="${!!open}" aria-controls="tl${i}"><span class="dvt"><span>${E(d)}</span><b>${all.length}</b></span></button><ol class="dvl" id="tl${i}"${open ? "" : " hidden"}>${nm.map((x) => `<li>${E(x.nama)}${aku(x) ? ' <span class="pill belum">kamu</span>' : ""}</li>`).join("") || '<li class="kos">Belum ada anggota</li>'}</ol></div>`;
-      }).join("") || `<p class="mut">Tidak ada nama yang cocok.</p>`;
+      }).join("") ||
+      `<p class="mut">Tidak ada nama yang cocok.</p>`;
   };
   const panelTim = async () => {
     clearInterval(poll);
-    $("#tp").innerHTML =
-      `<div class="card"><label for="q" style="margin-top:0">Cari nama</label><input id="q" type="search" placeholder="Ketik nama anggota" autocomplete="off"><div id="tl" style="margin-top:8px"></div></div>`;
+    $("#tp").innerHTML = `<div class="card"><label for="q" style="margin-top:0">Cari nama</label><input id="q" type="search" placeholder="Ketik nama anggota" autocomplete="off"><div id="tl" style="margin-top:8px"></div></div>`;
     const { data, error } = await sb.rpc("anggota_divisi");
     if (error)
-      return ($("#tl").innerHTML = empty(
-        "Daftar belum aktif",
-        "Minta admin menjalankan file transparansi.sql di Supabase (SQL Editor), lalu buka halaman ini lagi.",
-      ));
+      return ($("#tl").innerHTML =
+        empty("Daftar belum aktif", "Minta admin menjalankan file transparansi.sql di Supabase (SQL Editor), lalu buka halaman ini lagi."));
     tim = data || [];
     drawTim();
     $("#q").oninput = drawTim;
@@ -1674,8 +1676,7 @@ V.tim = async () => {
 
 /* ===== PIKET (anggota): Segera hadir ===== */
 V.piket = () => {
-  $("#view").innerHTML =
-    `<h1>Absensi piket <span class="soon">Segera hadir</span></h1>
+  $("#view").innerHTML = `<h1>Absensi piket <span class="soon">Segera hadir</span></h1>
  <div class="card cs"><div class="ico">${IC.piket}</div><h2>Fitur piket sedang disiapkan</h2><p class="mut">Nanti kamu bisa absen piket langsung dari sini. Hasilnya otomatis masuk ke rekap piket admin.</p><button class="btn" disabled>Absen piket · belum tersedia</button></div>`;
 };
 

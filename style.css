@@ -1709,3 +1709,9 @@ tr.me td {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Tombol Keluar HP: konfirmasi ketuk 2x */
+.lom.ask {
+  background: var(--r);
+  color: #fff;
+}
