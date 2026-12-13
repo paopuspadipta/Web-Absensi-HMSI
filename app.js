@@ -438,6 +438,28 @@ const IC = {
   keluar:
     '<svg viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 8l4 4-4 4M20 12H9"/></svg>',
 };
+/* ===== Menu "push back": halaman mengecil & bergeser, menu muncul di belakangnya ===== */
+let pbTimer = 0;
+function pbSet(open) {
+  const pb = $("#pb");
+  if (!pb) return;
+  pb.classList.add("anim");
+  clearTimeout(pbTimer);
+  pbTimer = setTimeout(() => pb.classList.remove("anim"), 800);
+  pb.classList.toggle("open", open);
+  document.body.classList.toggle("pb-open", open);
+  $("#pbm").inert = !open;
+  $("#view").inert = open;
+  const t = $("#pbt");
+  t.setAttribute("aria-expanded", String(open));
+  t.setAttribute("aria-label", open ? "Tutup menu" : "Buka menu");
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("#pb")?.classList.contains("open")) {
+    pbSet(false);
+    $("#pbt")?.focus();
+  }
+});
 function shell() {
   const adm = me.role === "admin";
   const items = adm
@@ -457,24 +479,37 @@ function shell() {
         ["riwayat", "Riwayat"],
         ["tim", "Transparansi"],
       ];
-  app.innerHTML = `<div class="net" id="net" role="status" hidden></div><button class="pf" id="pf" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Performa koneksi"><i class="d"></i><span id="pft">…</span></button><div class="pfp" id="pfp" hidden></div><button class="lom" id="lom" type="button" aria-label="Keluar dari akun">${IC.keluar}<span>Keluar</span></button><div class="shell"><nav class="side"><div class="brand"><img src="${LOGO}" alt=""><b>Absensi HMSI</b></div>${items.map(([k, l]) => `<button class="nv" data-t="${k}" aria-label="${l}">${IC[k]}<span class="lb">${l}</span><em id="b-${k}"></em></button>`).join("")}<button class="nv out" id="lo">${IC.keluar}<span class="lb">Keluar</span></button></nav><main class="main" id="view"></main></div>`;
-  document
-    .querySelectorAll(".nv[data-t]")
-    .forEach((b) => (b.onclick = () => go(b.dataset.t)));
+  const pbi = items
+    .map(
+      ([k, l], i) =>
+        `<button class="pbi" data-t="${k}" style="--i:${i}" aria-label="${l}">${IC[k]}<span class="lb">${l}</span><em id="b-${k}"></em></button>`,
+    )
+    .join("");
+  app.innerHTML = `<div class="net" id="net" role="status" hidden></div><button class="pf" id="pf" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Performa koneksi"><i class="d"></i><span id="pft">…</span></button><div class="pfp" id="pfp" hidden></div>
+<div class="pb" id="pb">
+  <nav class="pb-menu" id="pbm" aria-label="Menu utama" inert>
+    <div class="pb-brand"><img src="${LOGO}" alt=""><b>Absensi HMSI</b></div>
+    <div class="pb-list">${pbi}<button class="pbi out" id="lo" style="--i:${items.length}">${IC.keluar}<span class="lb">Keluar</span></button></div>
+  </nav>
+  <div class="pb-stage" id="pbs">
+    <button class="pb-trig" id="pbt" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="pbm"><span class="pb-ic"><i></i><i></i><i></i></span></button>
+    <main class="main" id="view"></main>
+  </div>
+</div>`;
+  document.querySelectorAll(".pbi[data-t]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        go(b.dataset.t);
+        pbSet(false);
+      }),
+  );
   $("#lo").onclick = logout;
-  $("#lom").onclick = () => {
-    const b = $("#lom"),
-      t = b.querySelector("span");
-    if (b.dataset.ask) return logout();
-    b.dataset.ask = "1";
-    b.classList.add("ask");
-    t.textContent = "Yakin keluar?";
-    setTimeout(() => {
-      if (!b.isConnected) return;
-      delete b.dataset.ask;
-      b.classList.remove("ask");
-      t.textContent = "Keluar";
-    }, 3000);
+  $("#pbt").onclick = (e) => {
+    e.stopPropagation();
+    pbSet(!$("#pb").classList.contains("open"));
+  };
+  $("#pbs").onclick = () => {
+    if ($("#pb").classList.contains("open")) pbSet(false);
   };
   netBanner();
   $("#pf").onclick = (e) => {
@@ -513,7 +548,7 @@ function go(t) {
   onDb = null;
   curTab = t;
   document
-    .querySelectorAll(".nv[data-t]")
+    .querySelectorAll(".pbi[data-t]")
     .forEach((b) => b.classList.toggle("on", b.dataset.t === t));
   $("#view").innerHTML = '<div class="card sk"></div>';
   document.querySelector(".main")?.scrollTo(0, 0);
