@@ -346,7 +346,9 @@ function authView(m) {
   const pwf = $("#pwf"),
     hint = $("#hint"),
     b = $("#f .btn"),
-    st = (c) => (pwf.className = "pwf " + c);
+    st = (c) =>
+      (pwf.className = "pwf " + c + (pwf.classList.contains("fx") ? " fx" : "")),
+    rm = matchMedia("(prefers-reduced-motion:reduce)").matches;
   /* garis gelombang di bawah password: melengkung saat lemah, lurus saat kuat */
   let cur = 0,
     tgt = 0,
@@ -414,18 +416,87 @@ function authView(m) {
     setB("load");
     st("ld");
     wave(0);
-    const fail = (t) => {
+    /* titik password sendiri: jatuh kalau salah, menyatu jadi centang kalau benar */
+    const fx = (n) => {
+        const k = Math.max(1, Math.min(n, Math.floor((pwf.offsetWidth - 70) / 9.5))),
+          box = document.createElement("div");
+        box.className = "pdw";
+        box.innerHTML = '<i class="pd"></i>'.repeat(k);
+        pwf.appendChild(box);
+        pwf.classList.add("fx");
+        const ds = [...box.children];
+        ds.forEach((d, i) => (d.style.left = 14 + i * 9.5 + "px"));
+        return { box, ds };
+      },
+      fail = (t, drop) => {
         $("#msg").textContent = t;
         b.disabled = false;
         setB("");
         st("er");
         wave(0.8);
         setTimeout(() => wave(0), 500);
+        if (!drop || rm) return;
+        const p = $("#pw"),
+          { box, ds } = fx(p.value.length);
+        let last = 0;
+        p.readOnly = true;
+        ds.forEach((d, i) => {
+          const dl = i * 35,
+            du = 600 + Math.random() * 250;
+          last = Math.max(last, dl + du);
+          d.animate(
+            [
+              { transform: "translate(0,0) rotate(0deg)", opacity: 1, backgroundColor: "#0c1b4d" },
+              {
+                transform: `translate(${(Math.random() - 0.5) * 26}px,${70 + Math.random() * 50}px) rotate(${(Math.random() - 0.5) * 240}deg)`,
+                opacity: 0,
+                backgroundColor: "#ee3338",
+              },
+            ],
+            { duration: du, delay: dl, easing: "cubic-bezier(.5,0,1,.7)", fill: "both" },
+          );
+        });
+        setTimeout(() => {
+          box.remove();
+          pwf.classList.remove("fx");
+          p.readOnly = false;
+          p.value = "";
+          st("");
+          p.focus();
+        }, last + 60);
       },
       go = () => {
         st("ok");
-        setB("ok");
-        setTimeout(boot, 900);
+        wave(0);
+        if (rm) {
+          setB("ok");
+          return setTimeout(boot, 500);
+        }
+        const { box, ds } = fx($("#pw").value.length),
+          cx = pwf.offsetWidth / 2 - 4;
+        ds.forEach((d, i) => {
+          const x = parseFloat(d.style.left);
+          d.animate(
+            [
+              { transform: "translate(0,0) scale(1)", opacity: 1, backgroundColor: "#0c1b4d" },
+              { transform: `translate(${cx - x}px,0) scale(1)`, opacity: 1, backgroundColor: "#00a651", offset: 0.85 },
+              { transform: `translate(${cx - x}px,0) scale(.4)`, opacity: 0, backgroundColor: "#00a651" },
+            ],
+            { duration: 520, delay: i * 18, easing: "ease-in-out", fill: "both" },
+          );
+        });
+        setTimeout(() => {
+          const m = document.createElement("div");
+          m.className = "pm";
+          m.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg>';
+          box.appendChild(m);
+          m.animate([{ transform: "scale(.3)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 300, easing: "ease-out" });
+          setTimeout(() => {
+            m.classList.add("ck");
+            setB("ok");
+            setTimeout(boot, 750);
+          }, 320);
+        }, 520 + ds.length * 18);
       };
     const email = $("#em").value.trim().toLowerCase(),
       pw = $("#pw").value;
@@ -458,7 +529,7 @@ function authView(m) {
       logEv("warn", "auth", "Login gagal: password salah", {
         email: email.replace(/^(.).*(@.*)$/, "$1***$2"),
       });
-      return fail("Password salah.");
+      return fail("Password salah.", 1);
     }
     go();
   };

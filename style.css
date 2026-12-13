@@ -1963,48 +1963,22 @@ body.pb-open .pfp {
   }
 }
 
-/* ===== Halaman login: kartu gelap + glow oranye, garis gelombang di password ===== */
+/* ===== Halaman login: kartu di tengah, palet sama dengan halaman utama, garis gelombang di password ===== */
 .auth.lg {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
   display: flex;
+  grid-template-columns: none;
   padding: 20px;
-  overflow: auto;
-  color: #f4efe9;
-  background:
-    radial-gradient(760px 460px at 50% 32%, #f5863026, #0000 70%),
-    radial-gradient(620px 420px at 100% 100%, #0a2fa04d, #0000 70%), #05070f;
 }
 .lgw {
   margin: auto;
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   padding: 8px 0;
 }
 .lg .lgc {
-  position: relative;
   margin: 0;
   padding: 22px;
-  border-radius: 26px;
-  border: 1px solid #ffaa5a38;
-  background:
-    linear-gradient(180deg, #f5863038, #140d0be8 48%), #0d0a0b;
-  box-shadow:
-    0 0 70px #f5863040,
-    0 30px 60px #0008;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  animation:
-    up 0.5s ease-out both,
-    lgp 5s ease-in-out infinite alternate;
-}
-@keyframes lgp {
-  to {
-    box-shadow:
-      0 0 100px #f5863060,
-      0 30px 60px #0008;
-  }
+  animation: up 0.5s ease-out both;
 }
 .lgh {
   display: flex;
@@ -2017,10 +1991,11 @@ body.pb-open .pfp {
   height: 44px;
   border-radius: 12px;
   background: #fff;
+  border: 1px solid #e6ebfb;
   display: grid;
   place-items: center;
   flex: none;
-  box-shadow: 0 6px 18px #f5863059;
+  box-shadow: 0 6px 18px #0a2fa01f;
 }
 .lgi img {
   width: 30px;
@@ -2028,72 +2003,33 @@ body.pb-open .pfp {
   object-fit: contain;
 }
 .lg h2 {
-  color: #fff;
   font-size: 18px;
 }
 .lg .mut {
-  color: #ffffff8c;
   font-size: 13px;
 }
 .lg label {
-  color: #ffffffd9;
   margin: 14px 0 6px;
-}
-.lg input,
-.lg select {
-  background-color: #ffffff0d;
-  border: 1.5px solid #ffffff17;
-  color: #fff;
-}
-.lg input:focus,
-.lg select:focus {
-  border-color: #f58634;
-  box-shadow: 0 0 0 4px #f5863033;
-}
-.lg input:-webkit-autofill {
-  -webkit-text-fill-color: #fff;
-  box-shadow: 0 0 0 100px #1a1210 inset;
-}
-.lg select {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='2'/></svg>");
-  background-repeat: no-repeat;
-  background-position: right 15px center;
-}
-.lg select option {
-  background: #1a1210;
-  color: #fff;
-}
-.lg .eye {
-  color: #ffffff80;
-}
-.lg .eye:hover,
-.lg .eye[aria-pressed="true"] {
-  color: #f58634;
-}
-.lg .eye:focus-visible {
-  box-shadow: 0 0 0 3px #f5863044;
 }
 /* password + garis gelombang */
 .lg .pwf {
-  --lc: #ffffff24;
+  --lc: #d9e0f5;
 }
 .lg .pwf:focus-within,
-.lg .pwf.typ {
-  --lc: #f58634;
+.lg .pwf.typ,
+.lg .pwf.ld {
+  --lc: var(--blue);
 }
 .lg .pwf.bad,
 .lg .pwf.er {
-  --lc: #ff4d5a;
+  --lc: var(--r);
 }
 .lg .pwf.mid {
-  --lc: #ffb347;
-}
-.lg .pwf.ld {
-  --lc: #f58634;
+  --lc: var(--o);
 }
 .lg .pwf.good,
 .lg .pwf.ok {
-  --lc: #3ddc84;
+  --lc: var(--g);
 }
 .lg .pwf.er input {
   animation: lgk 0.35s;
@@ -2130,10 +2066,8 @@ body.pb-open .pfp {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #ffd9b0;
-  box-shadow:
-    0 0 10px 3px var(--lc),
-    0 0 22px 6px var(--lc);
+  background: var(--lc);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--lc) 45%, transparent);
   opacity: 0;
   pointer-events: none;
 }
@@ -2150,20 +2084,19 @@ body.pb-open .pfp {
   min-height: 18px;
   margin: 12px 2px 0;
   font-size: 12.5px;
-  color: #ffffff8c;
+  color: var(--mut);
   transition: color 0.3s;
 }
 .hint.bad {
-  color: #ff6b75;
+  color: var(--r);
 }
 .hint.mid {
-  color: #ffc36b;
+  color: #d9731a;
 }
 .hint.good {
-  color: #4ee08f;
+  color: var(--g);
 }
 .lg .msg {
-  color: #ff7a82;
   font-size: 13.5px;
   margin-top: 8px;
 }
@@ -2175,29 +2108,18 @@ body.pb-open .pfp {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #2a1300;
-  background: linear-gradient(180deg, #ffa24d, #f58634);
-  box-shadow:
-    0 8px 22px #f5863055,
-    inset 0 1px 0 #fff6;
   transition:
     transform 0.25s,
     box-shadow 0.25s,
     background 0.3s;
-}
-.lg .btn.lgb:hover {
-  box-shadow:
-    0 12px 30px #f5863080,
-    inset 0 1px 0 #fff6;
 }
 .lg .btn.lgb:disabled {
   opacity: 1;
   cursor: progress;
 }
 .lg .btn.lgb[data-s="ok"] {
-  color: #05260f;
-  background: linear-gradient(180deg, #4ee08f, #1fb866);
-  box-shadow: 0 8px 22px #1fb86655;
+  background: var(--g);
+  box-shadow: 0 10px 24px #00a65144;
 }
 .lgb .ic {
   display: none;
@@ -2208,13 +2130,13 @@ body.pb-open .pfp {
 }
 .lgb[data-s="load"] .ic {
   display: block;
-  border: 2px solid #2a130040;
-  border-top-color: #2a1300;
+  border: 2px solid #ffffff55;
+  border-top-color: #fff;
   animation: lgs 0.7s linear infinite;
 }
 .lgb[data-s="ok"] .ic {
   display: block;
-  background: #05260f;
+  background: #fff;
 }
 .lgb[data-s="ok"] .ic:after {
   content: "";
@@ -2223,7 +2145,7 @@ body.pb-open .pfp {
   top: 2.5px;
   width: 4px;
   height: 8px;
-  border: solid #4ee08f;
+  border: solid var(--g);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -2233,21 +2155,14 @@ body.pb-open .pfp {
   }
 }
 .lg .sw {
-  color: #ffffff8c;
   margin-top: 16px;
-}
-.lg .sw a {
-  color: #fff;
-}
-.lg .sw a:hover {
-  color: #f58634;
 }
 .lgf {
   text-align: center;
   margin-top: 18px;
   font-size: 12px;
   letter-spacing: 0.02em;
-  color: #ffffff59;
+  color: var(--mut);
 }
 @media (max-width: 480px) {
   .auth.lg {
@@ -2255,6 +2170,58 @@ body.pb-open .pfp {
   }
   .lg .lgc {
     padding: 18px;
-    border-radius: 22px;
   }
+}
+/* titik password animasi (jatuh / menyatu jadi centang) */
+.pdw {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.pd {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.lg .pwf.fx input {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+}
+.pm {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--g);
+  box-shadow: 0 0 14px 4px #00a65166;
+  display: grid;
+  place-items: center;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.pm.ck {
+  transform: scale(2.2);
+}
+.pm svg {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.35s 0.1s;
+}
+.pm.ck svg {
+  stroke-dashoffset: 0;
 }
