@@ -396,15 +396,25 @@ function authView(m) {
     st("ld");
     /* titik password sendiri: jatuh kalau salah, menyatu jadi centang kalau benar */
     const fx = (n) => {
-        const k = Math.max(1, Math.min(n, Math.floor((pwf.offsetWidth - 70) / 9.5))),
+        /* ukur titik asli dari font field supaya ukuran & jaraknya sama */
+        const cv = document.createElement("canvas").getContext("2d");
+        cv.font = getComputedStyle($("#pw")).font;
+        let pt = cv.measureText("•").width;
+        if (!(pt >= 5 && pt <= 14)) pt = 9;
+        const sz = Math.round(pt * 0.59 * 10) / 10,
+          k = Math.max(1, Math.min(n, Math.floor((pwf.offsetWidth - 70) / pt))),
           box = document.createElement("div");
         box.className = "pdw";
         box.innerHTML = '<i class="pd"></i>'.repeat(k);
         pwf.appendChild(box);
         pwf.classList.add("fx");
         const ds = [...box.children];
-        ds.forEach((d, i) => (d.style.left = 14 + i * 9.5 + "px"));
-        return { box, ds };
+        ds.forEach((d, i) => {
+          d.style.width = d.style.height = sz + "px";
+          d.style.marginTop = 1 - sz / 2 + "px";
+          d.style.left = 15 + i * pt + pt / 2 - sz / 2 + "px";
+        });
+        return { box, ds, sz };
       },
       fail = (t, drop) => {
         $("#msg").textContent = t;
@@ -447,8 +457,8 @@ function authView(m) {
           setB("ok");
           return setTimeout(boot, 500);
         }
-        const { box, ds } = fx($("#pw").value.length),
-          cx = pwf.offsetWidth / 2 - 4;
+        const { box, ds, sz } = fx($("#pw").value.length),
+          cx = pwf.offsetWidth / 2 - sz / 2;
         ds.forEach((d, i) => {
           const x = parseFloat(d.style.left);
           d.animate(
