@@ -335,13 +335,65 @@ async function boot() {
 
 function authView(m) {
   const reg = m === "daftar",
-    mq = "HMSI • Universitas Pamulang Serang • Absensi Digital • ";
-  app.innerHTML = `<div class="auth"><section class="hero"><img src="${LOGO}" alt="HMSI"><h1>Hadir.<br>Tercatat.<br><span>Tanpa ribet.</span></h1><div class="mq"><div>${mq.repeat(8)}</div></div></section>
- <section class="fp"><form class="card" id="f"><h2>${reg ? "Daftar anggota" : "Absensi HMSI"}</h2><p class="mut">${reg ? "Akunmu aktif setelah diterima admin." : "Masuk pakai email dan password."}</p>
+    lab = reg ? "Kirim pendaftaran" : "Masuk",
+    busy = reg ? "Mengirim…" : "Masuk…",
+    done = reg ? "Terkirim" : "Berhasil masuk";
+  app.innerHTML = `<div class="auth lg"><div class="lgw"><form class="card lgc" id="f"><div class="lgh"><span class="lgi"><img src="${LOGO}" alt="HMSI"></span><div><h2>${reg ? "Daftar anggota" : "Absensi HMSI"}</h2><p class="mut">${reg ? "Akunmu aktif setelah diterima admin." : "Masuk pakai email dan password."}</p></div></div>
  ${reg ? `<label>Nama lengkap<input id="nama" required></label><label>Divisi<select id="div" required><option value="">Pilih divisi</option>${DIV.map((d) => `<option>${d}</option>`).join("")}</select></label>` : ""}
- <label for="em">Email</label><input id="em" type="email" required autocomplete="email"><label for="pw">Password</label><div class="pwf"><input id="pw" type="password" minlength="6" required autocomplete="${reg ? "new-password" : "current-password"}"><button type="button" class="eye" id="eye" aria-label="Tampilkan password" aria-pressed="false">${IC.eye}</button></div>
- <p class="msg" id="msg"></p><button class="btn" style="width:100%">${reg ? "Kirim pendaftaran" : "Masuk"}</button>
- <p class="sw">${reg ? 'Sudah punya akun? <a id="sw">Masuk</a>' : 'Belum punya akun? <a id="sw">Daftar</a>'}</p></form></section></div>`;
+ <label for="em">Email</label><input id="em" type="email" required autocomplete="email"><label for="pw">Password</label><div class="pwf" id="pwf"><input id="pw" type="password" minlength="6" required autocomplete="${reg ? "new-password" : "current-password"}"><button type="button" class="eye" id="eye" aria-label="Tampilkan password" aria-pressed="false">${IC.eye}</button><svg class="wv" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><path id="wp" d="M0 6Q50 6 100 6"/></svg><i class="dot"></i></div>
+ ${reg ? '<p class="hint" id="hint">Minimal 6 karakter.</p>' : ""}<p class="msg" id="msg"></p><button class="btn lgb" id="sub"><i class="ic"></i><span class="bl">${lab}</span></button>
+ <p class="sw">${reg ? 'Sudah punya akun? <a id="sw">Masuk</a>' : 'Belum punya akun? <a id="sw">Daftar</a>'}</p></form><p class="lgf">HMSI • Universitas Pamulang Serang</p></div></div>`;
+  const pwf = $("#pwf"),
+    hint = $("#hint"),
+    b = $("#f .btn"),
+    st = (c) => (pwf.className = "pwf " + c);
+  /* garis gelombang di bawah password: melengkung saat lemah, lurus saat kuat */
+  let cur = 0,
+    tgt = 0,
+    raf = 0;
+  const draw = () => {
+      cur += (tgt - cur) * 0.2;
+      if (Math.abs(tgt - cur) < 0.01) cur = tgt;
+      $("#wp").setAttribute("d", `M0 6Q50 ${6 + cur * 18} 100 6`);
+      if (cur !== tgt) raf = requestAnimationFrame(draw);
+    },
+    wave = (v) => {
+      tgt = v;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(draw);
+    },
+    setB = (s) => {
+      b.dataset.s = s;
+      b.querySelector(".bl").textContent =
+        s === "load" ? busy : s === "ok" ? done : lab;
+    };
+  $("#pw").oninput = (e) => {
+    const v = e.target.value;
+    $("#msg").textContent = "";
+    if (!reg) {
+      st(v ? "typ" : "");
+      wave(0.3);
+      return setTimeout(() => wave(0), 150);
+    }
+    if (!v) {
+      st("");
+      hint.className = "hint";
+      hint.textContent = "Minimal 6 karakter.";
+      return wave(0);
+    }
+    const n = v.length,
+      sc = Math.min(1, n / 14 + (/[A-Z]/.test(v) && /\d/.test(v) ? 0.1 : 0)),
+      lv = n < 6 ? "bad" : n < 12 ? "mid" : "good";
+    st(lv);
+    hint.className = "hint " + lv;
+    hint.textContent =
+      lv === "bad"
+        ? `Lemah. Tambah ${6 - n} karakter lagi.`
+        : lv === "mid"
+          ? "Cukup. 12+ karakter lebih aman."
+          : "Kuat. Panjang lebih baik dari rumit.";
+    wave(1 - sc);
+  };
   $("#sw").onclick = () => authView(reg ? "login" : "daftar");
   $("#eye").onclick = () => {
     const p = $("#pw"),
@@ -357,12 +409,24 @@ function authView(m) {
   };
   $("#f").onsubmit = async (e) => {
     e.preventDefault();
-    const b = $("#f .btn");
+    $("#msg").textContent = "";
     b.disabled = true;
+    setB("load");
+    st("ld");
+    wave(0);
     const fail = (t) => {
-      $("#msg").textContent = t;
-      b.disabled = false;
-    };
+        $("#msg").textContent = t;
+        b.disabled = false;
+        setB("");
+        st("er");
+        wave(0.8);
+        setTimeout(() => wave(0), 500);
+      },
+      go = () => {
+        st("ok");
+        setB("ok");
+        setTimeout(boot, 900);
+      };
     const email = $("#em").value.trim().toLowerCase(),
       pw = $("#pw").value;
     if (reg) {
@@ -379,7 +443,7 @@ function authView(m) {
               ? "Email sudah terdaftar. Silakan masuk."
               : error.message,
           )
-        : boot();
+        : go();
     }
     const { data: ada, error: ce } = await sb.rpc("cek_email", { p: email });
     if (ce) return fail("Gagal terhubung ke database: " + ce.message);
@@ -396,7 +460,7 @@ function authView(m) {
       });
       return fail("Password salah.");
     }
-    boot();
+    go();
   };
 }
 
