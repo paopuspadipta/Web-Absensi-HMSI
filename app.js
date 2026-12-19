@@ -864,7 +864,6 @@ V.scan = async () => {
   $("#view").innerHTML =
     `<h1>Scan absen</h1><div class="card"><label style="margin-top:0">Event berjalan<select id="ev">${eo}</select></label></div>
  <div class="card"><div id="reader"></div><div class="manual"><input id="kd" placeholder="Atau ketik ID 12 karakter" maxlength="14" autocapitalize="characters"><button class="btn" id="ct">Catat</button></div><p class="mut" id="cnt" style="margin-top:10px"></p><div class="bar"><i id="pb"></i></div></div>`;
-  document.body.classList.add("scanning");
   const count = async () => {
     const ev = $("#ev").value;
     if (!ev) return;
@@ -905,26 +904,48 @@ V.scan = async () => {
     if (e.key === "Enter") send($("#kd").value);
   };
   let last = 0;
-  await Promise.race([scanBusy, new Promise((r) => setTimeout(r, 2000))]);
-  if (!$("#reader")) return;
-  const sc = new Html5Qrcode("reader");
-  scanner = sc;
-  scanP = sc.start({ facingMode: "environment" }, { fps: 10 }, (t) => {
-    if (Date.now() - last < 3000) return;
-    last = Date.now();
-    send(t);
-  });
-  scanP.catch((err) => {
-    const n = String(err?.name || err?.message || err);
-    const msg = /NotAllowed|Permission/i.test(n)
-      ? "Izin kamera ditolak. Buka Pengaturan browser, izinkan Kamera untuk situs ini, lalu muat ulang."
-      : /NotReadable|TrackStart|in use/i.test(n)
-        ? "Kamera sedang dipakai aplikasi atau tab lain. Tutup yang lain lalu muat ulang."
-        : "Kamera tidak bisa dibuka (" + n.slice(0, 60) + "). Pakai input ID manual.";
-    logEv("warn", "absen", "Kamera tidak bisa dibuka", { pesan: n.slice(0, 120) });
+  const camMsg = (msg, btn) => {
     const r = $("#reader");
-    if (r) r.innerHTML = `<p class="c" style="color:#fff;padding:30px">${E(msg)}</p>`;
-  });
+    if (!r) return;
+    r.innerHTML = `<div class="camoff"><p>${E(msg)}</p><button class="btn" id="camon" type="button">${btn}</button></div>`;
+    $("#camon").onclick = startCam;
+  };
+  const startCam = async () => {
+    const b = $("#camon");
+    if (b) {
+      b.disabled = true;
+      b.textContent = "Membuka kamera…";
+    }
+    await Promise.race([scanBusy, new Promise((r) => setTimeout(r, 2000))]);
+    const r = $("#reader");
+    if (!r) return;
+    r.innerHTML = "";
+    document.body.classList.add("scanning");
+    const sc = new Html5Qrcode("reader");
+    scanner = sc;
+    scanP = sc.start({ facingMode: "environment" }, { fps: 10 }, (t) => {
+      if (Date.now() - last < 3000) return;
+      last = Date.now();
+      send(t);
+    });
+    scanP.catch((err) => {
+      const n = String(err?.name || err?.message || err);
+      const msg = /NotAllowed|Permission/i.test(n)
+        ? "Izin kamera ditolak. Buka Pengaturan browser, izinkan Kamera untuk situs ini, lalu coba lagi."
+        : /NotReadable|TrackStart|in use/i.test(n)
+          ? "Kamera sedang dipakai aplikasi atau tab lain. Tutup yang lain lalu coba lagi."
+          : "Kamera tidak bisa dibuka (" + n.slice(0, 60) + "). Pakai input ID manual.";
+      logEv("warn", "absen", "Kamera tidak bisa dibuka", { pesan: n.slice(0, 120) });
+      document.body.classList.remove("scanning");
+      scanner = null;
+      scanP = null;
+      camMsg(msg, "Coba lagi");
+    });
+  };
+  camMsg(
+    "Kamera belum aktif. Ketuk tombol di bawah, lalu izinkan akses kamera saat diminta browser.",
+    "Aktifkan kamera",
+  );
 };
 
 const rekapTabs = (on) =>

@@ -2215,3 +2215,17 @@ body.scanning #reader {
   isolation: isolate;
   transform: translateZ(0);
 }
+
+/* ---- Scan: tampilan awal sebelum kamera diaktifkan ---- */
+.camoff {
+  padding: 28px 20px;
+  text-align: center;
+  color: #fff;
+}
+.camoff p {
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+.camoff .btn {
+  margin: 0 auto;
+}
