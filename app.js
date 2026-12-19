@@ -276,11 +276,23 @@ function toast(m, k = "") {
   document.body.append(t);
   setTimeout(() => t.remove(), 4200);
 }
+let scanP = null,
+  scanBusy = Promise.resolve();
 const stopScan = () => {
-  if (scanner) {
-    scanner.stop().catch(() => {});
-    scanner = null;
-  }
+  const s = scanner,
+    p = scanP;
+  scanner = null;
+  scanP = null;
+  if (!s) return;
+  scanBusy = (p || Promise.resolve())
+    .catch(() => {})
+    .then(() => s.stop())
+    .catch(() => {})
+    .then(() => {
+      try {
+        s.clear();
+      } catch {}
+    });
 };
 async function logout() {
   stopScan();
@@ -881,20 +893,26 @@ V.scan = async () => {
     if (e.key === "Enter") send($("#kd").value);
   };
   let last = 0;
-  scanner = new Html5Qrcode("reader");
-  scanner
-    .start({ facingMode: "environment" }, { fps: 10 }, (t) => {
-      if (Date.now() - last < 3000) return;
-      last = Date.now();
-      send(t);
-    })
-    .catch((err) => {
-      logEv("warn", "absen", "Kamera tidak bisa dibuka", {
-        pesan: String(err?.message || err).slice(0, 120),
-      });
-      $("#reader").innerHTML =
-        '<p class="c" style="color:#fff;padding:30px">Kamera tidak bisa dibuka. Pakai input ID manual.</p>';
-    });
+  await scanBusy;
+  if (!$("#reader")) return;
+  const sc = new Html5Qrcode("reader");
+  scanner = sc;
+  scanP = sc.start({ facingMode: "environment" }, { fps: 10 }, (t) => {
+    if (Date.now() - last < 3000) return;
+    last = Date.now();
+    send(t);
+  });
+  scanP.catch((err) => {
+    const n = String(err?.name || err?.message || err);
+    const msg = /NotAllowed|Permission/i.test(n)
+      ? "Izin kamera ditolak. Buka Pengaturan browser, izinkan Kamera untuk situs ini, lalu muat ulang."
+      : /NotReadable|TrackStart|in use/i.test(n)
+        ? "Kamera sedang dipakai aplikasi atau tab lain. Tutup yang lain lalu muat ulang."
+        : "Kamera tidak bisa dibuka (" + n.slice(0, 60) + "). Pakai input ID manual.";
+    logEv("warn", "absen", "Kamera tidak bisa dibuka", { pesan: n.slice(0, 120) });
+    const r = $("#reader");
+    if (r) r.innerHTML = `<p class="c" style="color:#fff;padding:30px">${E(msg)}</p>`;
+  });
 };
 
 const rekapTabs = (on) =>
