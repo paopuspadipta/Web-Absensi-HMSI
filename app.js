@@ -812,6 +812,7 @@ V.riwayat = async () => {
 };
 
 function result(d) {
+  d = d || {};
   const M = {
     hadir: ["ok", "Hadir", `${d.nama} · ${d.divisi}`],
     terlambat: ["ok", "Terlambat", `${d.nama} tercatat terlambat.`],
@@ -835,7 +836,16 @@ function result(d) {
       "Sesi sudah ditutup",
       `Absen untuk ${d.nama} sudah selesai.`,
     ],
-  }[d.hasil];
+    format_salah: [
+      "warn",
+      "QR bukan kartu HMSI",
+      "Isi QR tidak sesuai format ID 12 karakter. Scan QR dari halaman Kartu anggota.",
+    ],
+  }[d.hasil] || [
+    "warn",
+    "Hasil tidak dikenal",
+    "Coba scan ulang atau pakai input ID manual.",
+  ];
   if (M[0] !== "ok") logEv("warn", "absen", M[1], { hasil: d.hasil });
   const o = document.createElement("div");
   o.className = "ov " + M[0];
@@ -876,7 +886,7 @@ V.scan = async () => {
     const ev = $("#ev").value;
     if (!ev) return toast("Pilih event dulu", "err");
     const kode = raw.replace(/[^a-z0-9]/gi, "").toUpperCase();
-    if (kode.length !== 12) return result({ hasil: "tidak_dikenal" });
+    if (kode.length !== 12) return result({ hasil: "format_salah" });
     const { data, error } = await sb.rpc("catat_absen", {
       p_event: ev,
       p_kode: kode,
@@ -893,7 +903,7 @@ V.scan = async () => {
     if (e.key === "Enter") send($("#kd").value);
   };
   let last = 0;
-  await scanBusy;
+  await Promise.race([scanBusy, new Promise((r) => setTimeout(r, 2000))]);
   if (!$("#reader")) return;
   const sc = new Html5Qrcode("reader");
   scanner = sc;
