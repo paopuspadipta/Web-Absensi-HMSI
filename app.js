@@ -279,6 +279,7 @@ function toast(m, k = "") {
 let scanP = null,
   scanBusy = Promise.resolve();
 const stopScan = () => {
+  document.body.classList.remove("scanning");
   const s = scanner,
     p = scanP;
   scanner = null;
@@ -863,6 +864,7 @@ V.scan = async () => {
   $("#view").innerHTML =
     `<h1>Scan absen</h1><div class="card"><label style="margin-top:0">Event berjalan<select id="ev">${eo}</select></label></div>
  <div class="card"><div id="reader"></div><div class="manual"><input id="kd" placeholder="Atau ketik ID 12 karakter" maxlength="14" autocapitalize="characters"><button class="btn" id="ct">Catat</button></div><p class="mut" id="cnt" style="margin-top:10px"></p><div class="bar"><i id="pb"></i></div></div>`;
+  document.body.classList.add("scanning");
   const count = async () => {
     const ev = $("#ev").value;
     if (!ev) return;
