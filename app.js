@@ -685,7 +685,15 @@ function go(t) {
     .forEach((b) => b.classList.toggle("on", b.dataset.t === t));
   $("#view").innerHTML = '<div class="card sk"></div>';
   document.querySelector(".main")?.scrollTo(0, 0);
-  V[t]();
+  Promise.resolve(V[t]()).catch((err) => {
+    if (curTab !== t) return;
+    const v = $("#view");
+    if (v)
+      v.innerHTML = `<div class="card">${empty("Halaman gagal dimuat", "Coba muat ulang halaman ini.")}</div>`;
+    logEv("error", "app", "Gagal memuat " + t, {
+      pesan: String(err?.message || err).slice(0, 120),
+    });
+  });
 }
 const evOpts = async (all) => {
   let q = sb.from("events").select("*").order("mulai", { ascending: false });
@@ -863,7 +871,7 @@ V.scan = async () => {
       `<h1>Scan absen</h1><div class="card">${empty("Belum ada event", "Buat event dulu di menu Event, lalu scan absen bisa dimulai.")}</div>`);
   $("#view").innerHTML =
     `<h1>Scan absen</h1><div class="card"><label style="margin-top:0">Event berjalan<select id="ev">${eo}</select></label></div>
- <div class="card"><div id="reader"></div><div class="manual"><input id="kd" placeholder="Atau ketik ID 12 karakter" maxlength="14" autocapitalize="characters"><button class="btn" id="ct">Catat</button></div><p class="mut" id="cnt" style="margin-top:10px"></p><div class="bar"><i id="pb"></i></div></div>`;
+ <div class="card"><div id="reader"></div><div class="manual"><input id="kd" placeholder="Atau ketik ID 12 karakter" maxlength="14" autocapitalize="characters"><button class="btn" id="ct">Catat</button></div><p class="mut" id="cnt" style="margin-top:10px"></p><div class="bar"><i id="scpb"></i></div></div>`;
   const count = async () => {
     const ev = $("#ev").value;
     if (!ev) return;
@@ -880,7 +888,7 @@ V.scan = async () => {
     ]);
     $("#cnt").textContent =
       `Sudah absen: ${a.count || 0} dari ${t.count || 0} anggota`;
-    $("#pb").style.width =
+    $("#scpb").style.width =
       (t.count ? Math.round(((a.count || 0) / t.count) * 100) : 0) + "%";
   };
   const send = async (raw) => {
