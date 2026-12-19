@@ -98,6 +98,7 @@
   });
   function frame(ts) {
     requestAnimationFrame(frame);
+    if (document.body.classList.contains("scan-view")) return;
     if (mob && ts - last < 33) return;
     last = ts;
     const t = ts / 1000,
