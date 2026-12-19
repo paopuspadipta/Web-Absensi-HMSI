@@ -2229,3 +2229,94 @@ body.scanning #reader {
 .camoff .btn {
   margin: 0 auto;
 }
+
+/* Rekap > ubah status absen (tombol pil + bottom sheet) */
+.pill.pe {
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.pill.pe svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+.pill.pe:active {
+  transform: scale(0.96);
+}
+.esh {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(6, 26, 99, 0.45);
+  animation: fade 0.2s;
+}
+.esh-c {
+  width: min(100%, 460px);
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -12px 40px rgba(6, 26, 99, 0.25);
+}
+.esh-c h2 {
+  font-size: 18px;
+  margin-bottom: 2px;
+}
+.esh-o {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.esh-b {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1.5px solid #e6ebfb;
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.esh-b.on {
+  border-color: var(--blue);
+  background: #f3f6ff;
+}
+.esh-b:disabled,
+.esh-c .btn:disabled {
+  opacity: 0.6;
+}
+.esh-c .btn {
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .esh {
+    align-items: center;
+  }
+  .esh-c {
+    border-radius: 24px;
+  }
+}
+@media print {
+  .pill.pe svg {
+    display: none;
+  }
+}

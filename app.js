@@ -1016,7 +1016,70 @@ V.rekap = async () => {
       )
       .join("");
     $("#tb").innerHTML =
-      `<table><tr><th>Nama</th><th>Divisi</th><th class="hm">Jam absen</th><th>Status</th></tr>${rows.map((x) => `<tr><td>${E(x.nama)}</td><td>${E(x.divisi)}</td><td class="hm">${x.waktu ? jam(x.waktu) : "-"}</td><td><span class="pill ${x.status}">${L[x.status]}</span></td></tr>`).join("") || '<tr><td colspan="4" class="mut">Belum ada anggota atau event.</td></tr>'}</table>`;
+      `<table><tr><th>Nama</th><th>Divisi</th><th class="hm">Jam absen</th><th>Status</th></tr>${rows.map((x) => `<tr><td>${E(x.nama)}</td><td>${E(x.divisi)}</td><td class="hm">${x.waktu ? jam(x.waktu) : "-"}</td><td><button type="button" class="pill pe ${x.status}" data-u="${x.user_id || x.id}" aria-label="Ubah status ${E(x.nama)}">${L[x.status]}${IC.edit}</button></td></tr>`).join("") || '<tr><td colspan="4" class="mut">Belum ada anggota atau event.</td></tr>'}</table>`;
+  };
+  const editStatus = (uid) => {
+    const x = rows.find((r) => (r.user_id || r.id) === uid);
+    if (!x) return;
+    const evId = $("#ev").value,
+      evNm = $("#ev").selectedOptions[0]?.textContent || "event",
+      cur =
+        x.status === "hadir" || x.status === "terlambat" ? x.status : "belum",
+      O = [
+        ["hadir", "Hadir", "Tercatat hadir tepat waktu"],
+        ["terlambat", "Terlambat", "Tercatat hadir tapi terlambat"],
+        [
+          "belum",
+          "Belum hadir",
+          "Hapus catatan absen. Kalau izinnya sudah disetujui, otomatis jadi Izin",
+        ],
+      ],
+      o = document.createElement("div");
+    o.className = "esh";
+    o.innerHTML = `<div class="esh-c" role="dialog" aria-modal="true" aria-label="Ubah status absen"><h2>Ubah status absen</h2><p class="mut">${E(x.nama)} · ${E(x.divisi)}<br>${E(evNm)}</p><div class="esh-o">${O.map(([k, t, d]) => `<button type="button" class="esh-b${k === cur ? " on" : ""}" data-s="${k}"><span class="pill ${k}">${t}</span><small class="mut">${d}</small></button>`).join("")}</div><button type="button" class="btn ghost" data-x>Batal</button></div>`;
+    const esc = (e) => {
+        if (e.key === "Escape") close();
+      },
+      close = () => {
+        document.removeEventListener("keydown", esc);
+        o.remove();
+      },
+      lock = (v) => o.querySelectorAll("button").forEach((z) => (z.disabled = v));
+    document.addEventListener("keydown", esc);
+    o.onclick = async (e) => {
+      if (e.target === o || e.target.closest("[data-x]")) return close();
+      const b = e.target.closest("[data-s]");
+      if (!b) return;
+      const s = b.dataset.s;
+      if (s === cur) return close();
+      lock(true);
+      const { error } = await sb.rpc("ubah_status_absen", {
+        p_event: evId,
+        p_user: uid,
+        p_status: s,
+      });
+      if (error) {
+        lock(false);
+        return toast(
+          /ubah_status_absen|PGRST202|schema cache/i.test(error.message || "")
+            ? "Fungsi ubah_status_absen belum ada di Supabase. Jalankan SQL migrasinya dulu."
+            : error.message,
+          "err",
+        );
+      }
+      close();
+      logEv("info", "absen", `Status ${x.nama} diubah ke ${L[s]} (${evNm})`, {
+        dari: x.status,
+        ke: s,
+      });
+      toast(`${x.nama}: ${L[s]}`);
+      load();
+    };
+    document.body.append(o);
+  };
+  $("#tb").onclick = (e) => {
+    const b = e.target.closest("[data-u]");
+    if (b) editStatus(b.dataset.u);
   };
   $("#ev").onchange = load;
   if ($("#ev").value) load();
